@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -12,65 +13,158 @@ body {
   display: grid;
   place-items: center;
   min-height: 100vh;
+  overflow: hidden;
 }
 canvas {
   width: min(100vw, 800px);
   aspect-ratio: 4 / 3;
   background: #4CAF50;
   border: 3px solid white;
+  touch-action: none;
 }
 </style>
 </head>
 <body>
 <canvas id="game" width="800" height="600"></canvas>
+
 <script>
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
-const p1 = { x: 80, y: 260, color: "#00BCD4" };
-const p2 = { x: 80, y: 340, color: "#FF9800" };
-
 const keys = {};
 let p2Active = false;
 
-addEventListener("keydown", e => {
-  keys[e.key.toLowerCase()] = true;
-  if (e.key === "1") p2Active = true;
-});
-addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+const gravity = 0.5;
 
-function drawPlayer(p) {
-  ctx.fillStyle = p.color;
-  ctx.fillRect(p.x, p.y, 24, 24);
+const platforms = [
+  {x:0, y:560, w:800, h:40},
+  {x:120, y:450, w:180, h:18},
+  {x:390, y:370, w:180, h:18},
+  {x:80, y:290, w:170, h:18},
+  {x:570, y:240, w:150, h:18}
+];
+
+function createPlayer(x,y,color) {
+  return {
+    x,y,w:24,h:24,color,
+    vx:0,vy:0,
+    speed:3.5,
+    jump:-10,
+    grounded:false
+  };
 }
 
-function update() {
-  if (keys["w"]) p1.y -= 3;
-  if (keys["s"]) p1.y += 3;
-  if (keys["a"]) p1.x -= 3;
-  if (keys["d"]) p1.x += 3;
+const p1 = createPlayer(80,520,"#00BCD4");
+const p2 = createPlayer(120,520,"#FF9800");
 
-  if (p2Active) {
-    if (keys["arrowup"]) p2.y -= 3;
-    if (keys["arrowdown"]) p2.y += 3;
-    if (keys["arrowleft"]) p2.x -= 3;
-    if (keys["arrowright"]) p2.x += 3;
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  keys[k] = true;
+
+  if (["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)) {
+    e.preventDefault();
   }
 
-  for (const p of [p1, p2]) {
-    p.x = Math.max(0, Math.min(776, p.x));
-    p.y = Math.max(0, Math.min(576, p.y));
+  if (k === "1") p2Active = true;
+});
+
+addEventListener("keyup", e => {
+  keys[e.key.toLowerCase()] = false;
+});
+
+function collide(player) {
+  player.grounded = false;
+
+  for (const platform of platforms) {
+    const horizontal =
+      player.x + player.w > platform.x &&
+      player.x < platform.x + platform.w;
+
+    const previousBottom = player.y + player.h - player.vy;
+    const currentBottom = player.y + player.h;
+
+    if (
+      horizontal &&
+      player.vy >= 0 &&
+      previousBottom <= platform.y &&
+      currentBottom >= platform.y
+    ) {
+      player.y = platform.y - player.h;
+      player.vy = 0;
+      player.grounded = true;
+    }
   }
+
+  if (player.y < 0) {
+    player.y = 0;
+    player.vy = 0;
+  }
+
+  player.x = Math.max(0, Math.min(776, player.x));
+}
+
+function movePlayer(player, left, right, jump) {
+  player.vx = 0;
+
+  if (keys[left]) player.vx = -player.speed;
+  if (keys[right]) player.vx = player.speed;
+
+  if (keys[jump] && player.grounded) {
+    player.vy = player.jump;
+    player.grounded = false;
+  }
+
+  player.x += player.vx;
+  player.y += player.vy;
+
+  player.vy += gravity;
+  if (player.vy > 12) player.vy = 12;
+
+  collide(player);
+}
+
+function drawPlatforms() {
+  for (const p of platforms) {
+    ctx.fillStyle = "#24552A";
+    ctx.fillRect(p.x,p.y,p.w,p.h);
+
+    ctx.fillStyle = "#8BC34A";
+    ctx.fillRect(p.x,p.y,p.w,5);
+  }
+}
+
+function drawPlayer(player) {
+  ctx.fillStyle = player.color;
+  ctx.fillRect(player.x,player.y,player.w,player.h);
+}
+
+function drawText() {
+  ctx.fillStyle = "white";
+  ctx.font = "18px Arial";
+  ctx.fillText("P1: WASD + W para pular",15,28);
+  ctx.fillText("P2: 1 para entrar | Setas + ↑ para pular",15,52);
 }
 
 function loop() {
   ctx.fillStyle = "#4CAF50";
-  ctx.fillRect(0, 0, 800, 600);
-  update();
+  ctx.fillRect(0,0,800,600);
+
+  drawPlatforms();
+
+  movePlayer(p1,"a","d","w");
+
+  if (p2Active) {
+    movePlayer(p2,"arrowleft","arrowright","arrowup");
+  }
+
   drawPlayer(p1);
   if (p2Active) drawPlayer(p2);
+
+  drawText();
+
   requestAnimationFrame(loop);
 }
+
 loop();
 </script>
 </body>
