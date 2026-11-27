@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Double Cubic Trouble</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #10131a;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+}
+canvas {
+  width: min(100vw, 800px);
+  aspect-ratio: 4 / 3;
+  background: #4CAF50;
+  border: 3px solid white;
+}
+</style>
+</head>
+<body>
+<canvas id="game" width="800" height="600"></canvas>
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const p1 = { x: 80, y: 260, color: "#00BCD4" };
+const p2 = { x: 80, y: 340, color: "#FF9800" };
+
+const keys = {};
+let p2Active = false;
+
+addEventListener("keydown", e => {
+  keys[e.key.toLowerCase()] = true;
+  if (e.key === "1") p2Active = true;
+});
+addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+
+function drawPlayer(p) {
+  ctx.fillStyle = p.color;
+  ctx.fillRect(p.x, p.y, 24, 24);
+}
+
+function update() {
+  if (keys["w"]) p1.y -= 3;
+  if (keys["s"]) p1.y += 3;
+  if (keys["a"]) p1.x -= 3;
+  if (keys["d"]) p1.x += 3;
+
+  if (p2Active) {
+    if (keys["arrowup"]) p2.y -= 3;
+    if (keys["arrowdown"]) p2.y += 3;
+    if (keys["arrowleft"]) p2.x -= 3;
+    if (keys["arrowright"]) p2.x += 3;
+  }
+
+  for (const p of [p1, p2]) {
+    p.x = Math.max(0, Math.min(776, p.x));
+    p.y = Math.max(0, Math.min(576, p.y));
+  }
+}
+
+function loop() {
+  ctx.fillStyle = "#4CAF50";
+  ctx.fillRect(0, 0, 800, 600);
+  update();
+  drawPlayer(p1);
+  if (p2Active) drawPlayer(p2);
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
